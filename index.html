@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d0f18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="주간루틴">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>주간 루틴</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: #0d0f18;
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 16px) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  }
+
+  .widget {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #13151f;
+    overflow: hidden;
+  }
+
+  /* 설치 배너 */
+  #install-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: #6366f1;
+    font-size: 0.75rem;
+    color: white;
+    gap: 12px;
+  }
+
+  #install-banner button {
+    background: white;
+    color: #6366f1;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  /* 헤더 */
+  .widget-header {
+    padding: 14px 18px;
+    background: #0f111a;
+    border-bottom: 1px solid #1f2235;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .widget-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .today-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: #6b7280;
+    background: #1a1d2e;
+    padding: 3px 9px;
+    border-radius: 20px;
+    border: 1px solid #2a2d3a;
+  }
+
+  /* 탭 */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid #1f2235;
+    background: #0f111a;
+    flex-shrink: 0;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 8px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #4b5563;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    text-align: center;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .tab.active { color: #e2e8f0; border-bottom-color: #6366f1; }
+
+  /* 탭 컨텐츠 */
+  .tab-content { display: none; flex: 1; overflow: auto; }
+  .tab-content.active { display: flex; flex-direction: column; }
+
+  /* 시간표 */
+  .table-wrap { overflow: auto; flex: 1; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 520px;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #0f111a;
+    padding: 10px 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #4b5563;
+    text-align: center;
+    border-bottom: 1px solid #1f2235;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  thead th:first-child {
+    text-align: left;
+    padding-left: 14px;
+    width: 88px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    position: sticky;
+    left: 0;
+    z-index: 3;
+  }
+
+  thead th.today-col { color: #818cf8; background: #1a1d2e; }
+
+  tbody td {
+    border-bottom: 1px solid #1a1d2a;
+    padding: 0;
+    vertical-align: stretch;
+  }
+
+  tbody td:first-child {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: #374151;
+    padding: 0 6px 0 14px;
+    background: #0f111a;
+    border-right: 1px solid #1f2235;
+    white-space: nowrap;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  .cell {
+    padding: 8px 5px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.3;
+    min-height: 42px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .room {
+    font-size: 0.55rem;
+    opacity: 0.6;
+    margin-top: 1px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .wake     { background: #13151f; color: #374151; font-size: 0.62rem; }
+  .sleep    { background: #0d0f18; color: #2d3148; }
+  .jp       { background: rgba(59,130,246,0.1); color: #93c5fd; border-left: 2px solid #3b82f6; }
+  .jp-dark  { background: rgba(37,99,235,0.18); color: #60a5fa; border-left: 2px solid #2563eb; }
+  .inst     { background: rgba(245,158,11,0.1); color: #fcd34d; border-left: 2px solid #f59e0b; }
+  .inst-drk { background: rgba(217,119,6,0.18); color: #fbbf24; border-left: 2px solid #d97706; }
+  .lab      { background: rgba(16,185,129,0.1); color: #6ee7b7; border-left: 2px solid #10b981; }
+  .research { background: rgba(124,58,237,0.12); color: #c4b5fd; border-left: 2px solid #7c3aed; }
+  .eng      { background: rgba(239,68,68,0.1); color: #fca5a5; border-left: 2px solid #ef4444; }
+  .cls      { background: rgba(6,182,212,0.1); color: #67e8f9; border-left: 2px solid #06b6d4; }
+  .rest     { background: #13151f; color: #374151; }
+  .free     { background: transparent; color: #1f2535; font-size: 0.58rem; }
+
+  td.today-col { background: #14172a; }
+
+  /* 범례 */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid #1f2235;
+    background: #0f111a;
+    flex-shrink: 0;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.62rem;
+    color: #4b5563;
+  }
+
+  .legend-dot { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ─── 주말 탭 ─── */
+  .weekend-wrap { padding: 16px; flex: 1; overflow: auto; }
+
+  .weekend-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 400px) {
+    .weekend-cols { grid-template-columns: 1fr; }
+  }
+
+  .weekend-col {
+    background: #0f111a;
+    border-radius: 12px;
+    border: 1px solid #1f2235;
+    overflow: hidden;
+  }
+
+  .weekend-col-header {
+    padding: 10px 14px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #6b7280;
+    border-bottom: 1px solid #1f2235;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sat-dot { color: #818cf8; }
+  .sun-dot { color: #4b5563; }
+
+  .todo-list { padding: 8px; list-style: none; }
+
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s;
+    user-select: none;
+  }
+
+  .todo-item:active { background: #1a1d2e; }
+
+  .todo-check {
+    width: 16px; height: 16px;
+    border: 1.5px solid #2a2d3a;
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.58rem;
+    color: transparent;
+    transition: all 0.2s;
+  }
+
+  .todo-item.done .todo-check { background: #6366f1; border-color: #6366f1; color: white; }
+
+  .todo-text {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    line-height: 1.3;
+    transition: all 0.2s;
+  }
+
+  .todo-item.done .todo-text { color: #374151; text-decoration: line-through; }
+
+  .add-todo-wrap {
+    padding: 0 8px 8px;
+    display: flex;
+    gap: 5px;
+  }
+
+  .add-input {
+    flex: 1;
+    background: #1a1d2e;
+    border: 1px solid #2a2d3a;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 0.73rem;
+    color: #e2e8f0;
+    font-family: 'Noto Sans KR', sans-serif;
+    outline: none;
+  }
+
+  .add-input::placeholder { color: #374151; }
+  .add-input:focus { border-color: #6366f1; }
+
+  .add-btn {
+    background: #6366f1;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 1rem;
+    color: white;
+    cursor: pointer;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+
+<!-- 안드로이드 설치 배너 -->
+<div id="install-banner">
+  <span>📲 홈 화면에 앱으로 추가할 수 있어요!</span>
+  <button id="install-btn">설치</button>
+</div>
+
+<div class="widget">
+
+  <div class="widget-header">
+    <div class="widget-title">
+      <div class="live-dot"></div>
+      주간 루틴
+    </div>
+    <div class="today-badge" id="todayBadge">—</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('schedule', this)">📅 주중 시간표</div>
+    <div class="tab" onclick="switchTab('weekend', this)">🗓 주말 할일</div>
+  </div>
+
+  <!-- 시간표 탭 -->
+  <div class="tab-content active" id="tab-schedule">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>시간</th>
+            <th id="th-0">월</th>
+            <th id="th-1">화</th>
+            <th id="th-2">수</th>
+            <th id="th-3">목</th>
+            <th id="th-4">금</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>일본어</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>기기분석</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>바이오실험</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div>연구</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>영어</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#06b6d4"></div>일반수업</div>
+    </div>
+  </div>
+
+  <!-- 주말 탭 -->
+  <div class="tab-content" id="tab-weekend">
+    <div class="weekend-wrap">
+      <div class="weekend-cols">
+        <div class="weekend-col">
+          <div class="weekend-col-header"><span class="sat-dot">◆</span> 토요일</div>
+          <ul class="todo-list" id="sat-list"></ul>
+          <div class="add-todo-wrap">
+            <input class="add-input" id="sat-input" placeholder="할일 추가..." onkeydown="if(event.key==='Enter')addTodo('sat')">
+            <button class="add-btn" onclick="addTodo('sat')">+</button>
+          </div>
+        </div>
+        <div class="weekend-col">
+          <div class="weekend-col-header"><span class="sun-dot">◆</span> 일요일</div>
+          <ul class="todo-list" id="sun-list"></ul>
+          <div class="add-todo-wrap">
+            <input class="add-input" id="sun-input" placeholder="할일 추가..." onkeydown="if(event.key==='Enter')addTodo('sun')">
+            <button class="add-btn" onclick="addTodo('sun')">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const rows = [
+  { time:'06:30–07:00', cells:[{cls:'wake',text:'기상'},{cls:'wake',text:'기상'},{cls:'wake',text:'기상'},{cls:'wake',text:'기상'},{cls:'wake',text:'기상'}]},
+  { time:'07:00–09:00', cells:[{cls:'wake',text:'등교 준비'},{cls:'wake',text:'등교 준비'},{cls:'wake',text:'등교 준비'},{cls:'wake',text:'등교 준비'},{cls:'wake',text:'등교 준비'}]},
+  { time:'09:00–12:00', cells:[{cls:'research',text:'🔬 주간 연구계획'},{cls:'cls',text:'인간관계론',room:'F503'},{cls:'research',text:'📋 보고서 확인'},{cls:'jp',text:'🇯🇵 일본어 복습'},{cls:'free',text:'—'}]},
+  { time:'10:00–12:00', cells:[{cls:'research',text:'🔬 주간 연구계획'},{cls:'cls',text:'인간관계론',room:'F503'},{cls:'lab',text:'🧪 바이오실험',room:'C307'},{cls:'jp',text:'🇯🇵 일본어 복습'},{cls:'free',text:'—'}]},
+  { time:'12:00–13:00', cells:[{cls:'cls',text:'논리와사고',room:'E302'},{cls:'inst',text:'📖 기기분석 예습'},{cls:'lab',text:'🧪 바이오실험',room:'C307'},{cls:'free',text:'—'},{cls:'free',text:'—'}]},
+  { time:'13:00–14:00', cells:[{cls:'cls',text:'논리와사고',room:'E302'},{cls:'inst',text:'📖 기기분석 예습'},{cls:'free',text:'—'},{cls:'free',text:'—'},{cls:'free',text:'—'}]},
+  { time:'14:00–15:00', cells:[{cls:'cls',text:'논리와사고',room:'E302'},{cls:'inst-drk',text:'(NCS) 기기분석',room:'C322'},{cls:'free',text:'—'},{cls:'free',text:'—'},{cls:'free',text:'—'}]},
+  { time:'15:00–17:00', cells:[{cls:'jp',text:'🇯🇵 영상일본어',room:'E404'},{cls:'inst-drk',text:'(NCS) 기기분석',room:'C322'},{cls:'free',text:'—'},{cls:'inst',text:'📝 기기분석 복습'},{cls:'free',text:'—'}]},
+  { time:'17:00–19:00', cells:[{cls:'rest',text:'🍚 휴식 및 밥'},{cls:'rest',text:'🍚 휴식 및 밥'},{cls:'rest',text:'🍚 휴식 및 밥'},{cls:'rest',text:'🍚 휴식 및 밥'},{cls:'rest',text:'🍚 휴식 및 밥'}]},
+  { time:'19:00–22:00', cells:[{cls:'eng',text:'🇺🇸 영어공부'},{cls:'jp-dark',text:'🇯🇵 일본어 학원'},{cls:'eng',text:'🇺🇸 영어공부'},{cls:'jp-dark',text:'🇯🇵 일본어 학원'},{cls:'eng',text:'🇺🇸 영어공부'}]},
+  { time:'22:00–22:30', cells:[{cls:'free',text:'자유'},{cls:'free',text:'자유'},{cls:'free',text:'자유'},{cls:'free',text:'자유'},{cls:'free',text:'자유'}]},
+  { time:'22:30–23:30', cells:[{cls:'free',text:'—'},{cls:'free',text:'—'},{cls:'free',text:'—'},{cls:'free',text:'—'},{cls:'free',text:'—'}]},
+  { time:'23:30', cells:[{cls:'sleep',text:'💤 취침'},{cls:'sleep',text:'💤 취침'},{cls:'sleep',text:'💤 취침'},{cls:'sleep',text:'💤 취침'},{cls:'sleep',text:'💤 취침'}]},
+];
+
+function renderTable() {
+  const tbody = document.getElementById('scheduleBody');
+  const day = new Date().getDay();
+  const todayCol = {1:0,2:1,3:2,4:3,5:4}[day];
+  for(let i=0;i<5;i++) {
+    if(i===todayCol) document.getElementById('th-'+i).classList.add('today-col');
+  }
+  rows.forEach(row => {
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td');
+    td0.textContent = row.time;
+    tr.appendChild(td0);
+    row.cells.forEach((c,i) => {
+      const td = document.createElement('td');
+      if(i===todayCol) td.classList.add('today-col');
+      const div = document.createElement('div');
+      div.className = 'cell ' + c.cls;
+      div.innerHTML = c.text + (c.room ? `<span class="room">${c.room}</span>` : '');
+      td.appendChild(div);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function updateBadge() {
+  const days = ['일','월','화','수','목','금','토'];
+  const now = new Date();
+  document.getElementById('todayBadge').textContent =
+    `${now.getMonth()+1}/${now.getDate()} (${days[now.getDay()]})`;
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// 투두
+const todos = { sat:[], sun:[] };
+function save() { try { localStorage.setItem('wt', JSON.stringify(todos)); } catch(e){} }
+function load() { try { const s=localStorage.getItem('wt'); if(s){const p=JSON.parse(s);if(p.sat)todos.sat=p.sat;if(p.sun)todos.sun=p.sun;} } catch(e){} }
+
+function renderTodos(day) {
+  const list = document.getElementById(day+'-list');
+  list.innerHTML = '';
+  todos[day].forEach((item,idx) => {
+    const li = document.createElement('li');
+    li.className = 'todo-item'+(item.done?' done':'');
+    li.innerHTML = `<div class="todo-check">${item.done?'✓':''}</div><span class="todo-text">${item.text}</span>`;
+    li.onclick = () => { todos[day][idx].done=!todos[day][idx].done; renderTodos(day); save(); };
+    list.appendChild(li);
+  });
+}
+
+function addTodo(day) {
+  const input = document.getElementById(day+'-input');
+  const text = input.value.trim();
+  if(!text) return;
+  todos[day].push({text, done:false});
+  input.value = '';
+  renderTodos(day);
+  save();
+}
+
+// PWA 설치
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+document.getElementById('install-btn').onclick = async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+};
+
+// 서비스 워커
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// 초기화
+updateBadge();
+renderTable();
+load();
+renderTodos('sat');
+renderTodos('sun');
+</script>
+</body>
+</html>
